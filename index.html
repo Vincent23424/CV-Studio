@@ -642,6 +642,7 @@ function hrefFor(c) {
     else return "";
   }
   if (!/^(https?:|mailto:|tel:)/i.test(l)) l = "https://" + l.replace(/^\/+/, "");
+  l = l.replace(/\s+/g, "").replace(/[^\x00-\x7F]/g, ch => encodeURIComponent(ch)); // ö, å, ä … must be percent-encoded in a link
   return /^(https?:|mailto:|tel:)/i.test(l) ? l : "";
 }
 
