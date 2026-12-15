@@ -633,6 +633,7 @@ function setP(path, v) { const ks = path.split("."); const last = ks.pop(); ks.r
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 function hrefFor(c) {
+  c = fixC(c);
   let l = (c.link || "").trim(); const t = (c.text || "").trim();
   if (!l) {
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) l = "mailto:" + t;
@@ -1018,7 +1019,7 @@ function renderEditor() {
     <label class="f">Headline (bold line under the name)</label>${inp("headline")}
     <label class="f">Second line (optional)</label>${inp("subline", "e.g. Seeking a role as …")}
     <label class="f">Contact details – phone, email and web links become clickable automatically</label>
-    ${D.contacts.map((c, i) => `<div class="row" style="margin-top:4px">${inp("contacts." + i + ".text", "Text shown")}${inp("contacts." + i + ".link", "Link (optional)", 'style="max-width:120px"')}${ctl("contacts", i, D.contacts.length)}</div>`).join("")}
+    ${D.contacts.map((c, i) => `<div class="row" style="margin-top:4px">${inp("contacts." + i + ".text", T("Label shown, e.g. LinkedIn", "Text som visas, t.ex. LinkedIn"))}${inp("contacts." + i + ".link", T("Address, e.g. linkedin.com/in/…", "Adress, t.ex. linkedin.com/in/…"), 'style="max-width:150px"')}${ctl("contacts", i, D.contacts.length)}</div>`).join("")}
     <div class="addrow"><button class="btn small" data-a="add" data-arr="contacts" data-tpl="contact">+ Add contact</button></div>`, true);
 
   const P = D.photo;
@@ -1553,6 +1554,8 @@ function review() {
 
   const hid = D.contacts.filter(c => (c.link || "").trim() && !/^(https?:\/\/|www\.)|\./.test(c.text.trim()));
   if (hid.length && !D.layout.urls) add("tip", "info", 2, T(`${hid.length} link${hid.length > 1 ? "s show" : " shows"} only a word (e.g. "${hid[0].text}")`, `${hid.length} länk${hid.length > 1 ? "ar visar" : " visar"} bara ett ord (t.ex. "${hid[0].text}")`), T("ATS systems often miss the address behind a word. Tick \"Show web addresses as text\" under Layout & style.", "ATS-system missar ofta adressen bakom ett ord. Kryssa i \"Visa webbadresser som text\" under Layout och stil."), "card:layout");
+  const swp = D.contacts.filter(c => fixC(c) !== c);
+  if (swp.length) add("tip", "info", 1, T(`"${swp[0].link}" and its address look swapped`, `"${swp[0].link}" och adressen ser ut att ha bytt plats`), T("The first box is the text that shows; the second is the address. It still works in the CV, but swap them in the editor to keep things tidy.", "Första rutan är texten som visas; andra är adressen. Det fungerar ändå i CV:t, men byt plats på dem i editorn så blir det ordning."), "card:head");
   // ---- advice that doesn't change the score ----
   if (D.top.mode === "image" && D.top.src && D.top.isPhoto) add("info", null, 0, "Your CV has a photo", "Many Swedish recruiters advise against photos, and some employers anonymise applications. A badge or no image is the safer choice.", "card:top");
   if (D.layout.sidebar !== "none") add("info", null, 0, "Two-column layout", "Fine for e-mailing or handing over. Recruiter eye-tracking found that busy multi-column layouts are harder to skim, and job portals can read columns in the wrong order, so keep the sidebar short and consider One column for portal uploads.", "card:layout");
@@ -2672,8 +2675,12 @@ document.querySelectorAll("#uiLang button").forEach(b => b.onclick = async () =>
   const l = b.dataset.l, was = UILANG; setUI(l);
   if (l !== was && D.lang !== l && await ask(T("Switch the CV language too?", "Byta CV-språk också?"), T("Translate the standard headings (Profile, Education, Skills…), the date format and the cover letter greeting to English?", "Översätta standardrubrikerna (Profil, Utbildning, Kompetenser …), datumformatet och hälsningen i brevet till svenska?"), T("Yes, switch", "Ja, byt"))) { snapshot(); applyCvLang(l); changed(true); }
 });
+function fixC(c) { // label and address typed into the wrong boxes: swap them
+  const l = (c.link || "").trim(), t = (c.text || "").trim();
+  return l && t && !/[.\/@:]/.test(l) && /[.\/]/.test(t) && !/\s/.test(t) ? { text: l, link: t } : c;
+}
 function contactShown(c, h, urls) {
-  const t = (c.text || "").trim();
+  c = fixC(c); const t = (c.text || "").trim();
   return urls && h && /^https?:/i.test(h) ? h.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "") : t;
 }
 
